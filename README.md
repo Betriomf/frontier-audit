@@ -14,3 +14,5 @@ Pure-stdlib Python CLI to validate **Frontier Method** JSONL registries, compute
     frontier-audit check frontier_registry.jsonl
     frontier-audit plot frontier_registry.jsonl --out map.svg
     frontier-audit self-test
+
+![Paper 65: First-collision boundary map](https://raw.githubusercontent.com/Betriomf/frontier-audit/main/docs/paper65_phi_ratio_vs_fib.png)

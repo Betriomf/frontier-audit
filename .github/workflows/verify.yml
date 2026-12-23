@@ -1,0 +1,30 @@
+name: Independent Second-Machine Verification
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'docs/non_phi_5arms_S100_5000.jsonl'
+      - '.github/workflows/verify.yml'
+
+jobs:
+  verify-non-phi-5arms:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install frontier-audit from PyPI
+        run: pip install frontier-audit==0.2.0
+      - name: Run self-test
+        run: frontier-audit self-test
+      - name: Verify non-phi 5-arms JSONL SHA-256 match
+        if: hashFiles('docs/non_phi_5arms_S100_5000.jsonl') != ''
+        run: |
+          frontier-audit check docs/non_phi_5arms_S100_5000.jsonl > report.txt
+          ACTUAL_SHA=$(sha256sum report.txt | awk '{print $1}')
+          EXPECTED_SHA="9acc26511f738e375ad1049a95f312343d571f0ea5946311d1112b8dc98b8cf3"
+          echo "Actual   SHA-256: $ACTUAL_SHA"
+          echo "Expected SHA-256: $EXPECTED_SHA"
+          test "$ACTUAL_SHA" = "$EXPECTED_SHA"
