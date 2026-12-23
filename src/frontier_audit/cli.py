@@ -3,7 +3,7 @@ import argparse, json, sys
 from pathlib import Path
 from .operator import compute_frontiers
 from .plot import render_svg
-from .schema import check_duplicate_orders, validate_cell
+from .schema import canonical_sha256, check_duplicate_orders, validate_cell
 
 
 def _load(path: Path) -> tuple[list[dict], list[str]]:
@@ -37,7 +37,16 @@ def _self_test() -> int:
     tie_ok = dict(base, verdict="EMPATE", ci_low=-0.05, ci_high=0.05, equiv_margin=0.1)
     assert not validate_cell(tie_ok, 1)
     assert validate_cell(dict(tie_ok, ci_high=0.2), 1)
-    print("OK: 7/7 frontier-audit self-tests passed.")
+    # v0.3.0 tests: prereg_sha256, claim_direction='bound_holds', canonical_sha256
+    assert validate_cell(dict(base, retrospective=False), 1)  # falta prereg_sha256 -> error
+    valid_sha = "a" * 64
+    assert not validate_cell(dict(base, retrospective=False, prereg_sha256=valid_sha), 1)
+    bh_ok = dict(base, claim_direction="bound_holds", delta_min=0.36, estimate=0.30, ci_low=0.30, ci_high=0.30, verdict="CONFIRMADO")
+    assert not validate_cell(bh_ok, 1)  # cota cumplida -> CONFIRMADO valido
+    bh_bad = dict(bh_ok, ci_low=0.40, ci_high=0.40)
+    assert validate_cell(bh_bad, 1)  # cota violada -> CONFIRMADO invalido
+    assert canonical_sha256([{"b": 1, "a": 2}]) == canonical_sha256([{"a": 2, "b": 1}])
+    print("OK: 12/12 frontier-audit self-tests passed.")
     return 0
 
 

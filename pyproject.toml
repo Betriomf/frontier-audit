@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "frontier-audit"
-version = "0.2.0"
+version = "0.3.0"
 description = "Pure-stdlib validator, regime-transition operator, and SVG mapper for the Frontier Method (Panzano, 2026)"
 readme = "README.md"
 requires-python = ">=3.10"

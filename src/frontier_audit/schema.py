@@ -10,6 +10,7 @@ VALID_ENV = {"1_sim", "2_local", "3_lan", "4_wan"}
 VALID_IND = {"original", "reproduction", "independent_replication"}
 VALID_AXT = {"ordered", "categorical"}
 VALID_ITV = {"deterministic", "ci_95", "bonferroni_simultaneous"}
+VALID_CLAIM_DIR = {"effect_exceeds", "bound_holds"}
 VALID_VER = {"CONFIRMADO", "REFUTADO", "NO_CONCLUYENTE", "EMPATE"}
 VALID_OTS = {"pending", "anchored", "absent"}
 
@@ -51,13 +52,29 @@ def validate_cell(cell: dict, idx: int) -> list[str]:
     if cell["ots_status"] not in VALID_OTS:
         errs.append(f"line {idx} ({cid}): invalid ots_status '{cell['ots_status']}'")
 
+    claim_dir = cell.get("claim_direction", "effect_exceeds")
+    if claim_dir not in VALID_CLAIM_DIR:
+        errs.append(f"line {idx} ({cid}): invalid claim_direction '{claim_dir}'")
+
+    if cell.get("retrospective") is False:
+        prereg = cell.get("prereg_sha256", "")
+        if not isinstance(prereg, str) or len(prereg) != 64 or any(c not in "0123456789abcdefABCDEF" for c in prereg):
+            errs.append(f"line {idx} ({cid}): prospective cell (retrospective=false) requires valid 64-hex prereg_sha256")
+
+
     lo, hi, delta = cell["ci_low"], cell["ci_high"], cell["delta_min"]
     if lo > hi:
         errs.append(f"line {idx} ({cid}): ci_low ({lo}) > ci_high ({hi})")
-    if cell["verdict"] == "CONFIRMADO" and not (lo > delta):
-        errs.append(f"line {idx} ({cid}): CONFIRMADO requires ci_low ({lo}) > delta_min ({delta})")
-    if cell["verdict"] == "REFUTADO" and not (hi <= delta):
-        errs.append(f"line {idx} ({cid}): REFUTADO requires ci_high ({hi}) <= delta_min ({delta})")
+    if claim_dir == "bound_holds":
+        if cell["verdict"] == "CONFIRMADO" and not (hi <= delta):
+            errs.append(f"line {idx} ({cid}): bound_holds CONFIRMADO requires ci_high ({hi}) <= delta_min ({delta})")
+        if cell["verdict"] == "REFUTADO" and not (lo > delta):
+            errs.append(f"line {idx} ({cid}): bound_holds REFUTADO requires ci_low ({lo}) > delta_min ({delta})")
+    else:
+        if cell["verdict"] == "CONFIRMADO" and not (lo > delta):
+            errs.append(f"line {idx} ({cid}): CONFIRMADO requires ci_low ({lo}) > delta_min ({delta})")
+        if cell["verdict"] == "REFUTADO" and not (hi <= delta):
+            errs.append(f"line {idx} ({cid}): REFUTADO requires ci_high ({hi}) <= delta_min ({delta})")
     if cell["verdict"] == "EMPATE":
         margin = cell.get("equiv_margin")
         if not _is_num(margin) or margin < 0:
@@ -77,3 +94,15 @@ def check_duplicate_orders(cells: list[dict]) -> list[str]:
             errs.append(f"duplicate axis_order={key[3]} for {key[0]} ({key[1]}, {key[2]})")
         seen.add(key)
     return errs
+
+
+def canonical_sha256(rows, sort_key=None):
+    """Return SHA-256 hex digest of canonically serialized JSON records."""
+    import hashlib
+    import json
+    ordered = sorted(rows, key=sort_key) if sort_key else list(rows)
+    payload = "".join(
+        json.dumps(r, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
+        for r in ordered
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
