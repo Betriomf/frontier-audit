@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "frontier-audit"
+version = "0.1.1"
+description = "Pure-stdlib validator, regime-transition operator, and SVG mapper for the Frontier Method (Panzano, 2026)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [{name = "Mariano Panzano Caballé"}]
+
+[project.urls]
+Homepage = "https://github.com/Betriomf/frontier-audit"
+Paper = "https://doi.org/10.5281/zenodo.25565840"
+
+[project.scripts]
+frontier-audit = "frontier_audit.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
