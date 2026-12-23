@@ -1,2 +1,0 @@
-[console_scripts]
-frontier-audit = frontier_audit.cli:main
